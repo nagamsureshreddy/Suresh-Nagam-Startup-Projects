@@ -1,0 +1,84 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+
+const TOKEN_KEY = 'qrunch_owner_token';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(!!localStorage.getItem(TOKEN_KEY));
+
+  useEffect(() => {
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+      axios.defaults.headers.common.Authorization = `Bearer ${token}`;
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+      delete axios.defaults.headers.common.Authorization;
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) {
+      setProfile(null);
+      setLoading(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await axios.get('/api/auth/me');
+        if (!cancelled) {
+          setProfile(res.data.profile);
+        }
+      } catch {
+        if (!cancelled) {
+          setToken('');
+          setProfile(null);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const login = useCallback((newToken, userProfile) => {
+    setToken(newToken);
+    setProfile(userProfile);
+    setLoading(false);
+  }, []);
+
+  const logout = useCallback(() => {
+    setToken('');
+    setProfile(null);
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      token,
+      profile,
+      loading,
+      isAuthenticated: !!profile,
+      login,
+      logout
+    }),
+    [token, profile, loading, login, logout]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+  return ctx;
+}

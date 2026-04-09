@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import { useAuth } from '../context/AuthContext.jsx';
 
 function toUrlName(value) {
   return String(value || '')
@@ -14,7 +15,20 @@ function HomePage() {
   const [restaurantName, setRestaurantName] = useState('');
   const [matches, setMatches] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
   const navigate = useNavigate();
+  const { profile, loading: authLoading, isAuthenticated, logout } = useAuth();
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const query = restaurantName.trim();
@@ -53,16 +67,89 @@ function HomePage() {
     <div className="app-shell">
       <header className="app-header">
         <nav className="top-nav">
-          <button type="button" className="secondary-btn" onClick={() => navigate('/')}>
-            Home
-          </button>
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => navigate('/register-restaurant')}
-          >
-            Enroll Your Restaurant
-          </button>
+          <div className="top-nav-left">
+            <button type="button" className="secondary-btn" onClick={() => navigate('/')}>
+              Home
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => navigate('/register-restaurant')}
+            >
+              Enroll Your Restaurant
+            </button>
+          </div>
+          <div className="profile-wrap" ref={profileRef}>
+            <button
+              type="button"
+              className="profile-trigger"
+              aria-label="Account menu"
+              aria-expanded={profileOpen}
+              onClick={() => setProfileOpen((o) => !o)}
+            >
+              <span className="profile-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                </svg>
+              </span>
+            </button>
+            {profileOpen && (
+              <div className="profile-dropdown" role="menu">
+                {authLoading ? (
+                  <div className="profile-dropdown-row muted">Loading…</div>
+                ) : isAuthenticated ? (
+                  <>
+                    <div className="profile-dropdown-row profile-email" title={profile.email}>
+                      {profile.ownerName || profile.username || profile.email}
+                    </div>
+                    {(profile.username || profile.email) && (
+                      <div className="profile-dropdown-row muted" style={{ fontSize: '0.8rem' }}>
+                        {profile.username && `@${profile.username}`}
+                        {profile.username && profile.email ? ' · ' : ''}
+                        {profile.email}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-dropdown-btn"
+                      onClick={() => {
+                        logout();
+                        setProfileOpen(false);
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-dropdown-btn"
+                      onClick={() => {
+                        navigate('/signin');
+                        setProfileOpen(false);
+                      }}
+                    >
+                      Sign in
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-dropdown-btn"
+                      onClick={() => {
+                        navigate('/signup');
+                        setProfileOpen(false);
+                      }}
+                    >
+                      Sign up
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </nav>
         <div className="brand-wrap">
           <div className="logo-mark" aria-hidden="true">

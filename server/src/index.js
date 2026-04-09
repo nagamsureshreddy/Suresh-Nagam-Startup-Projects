@@ -7,6 +7,7 @@ import { connectDB } from './config/db.js';
 import menuRoutes from './routes/menuRoutes.js';
 import surveyRoutes from './routes/surveyRoutes.js';
 import ownerRoutes from './routes/ownerRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ app.use(morgan('dev'));
 app.use('/api', menuRoutes);
 app.use('/api', surveyRoutes);
 app.use('/api', ownerRoutes);
+app.use('/api', authRoutes);
 
 const PORT = process.env.PORT || 5000;
 
