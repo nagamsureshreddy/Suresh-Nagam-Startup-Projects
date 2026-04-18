@@ -2,13 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext.jsx';
-
-function formatApiError(err) {
-  const d = err.response?.data;
-  const base = d?.message || err.message || 'Sign up failed';
-  const extra = d?.reason ? ` ${d.reason}` : '';
-  return `${base}${extra}`.trim();
-}
+import { formatApiError } from '../utils/formatApiError.js';
 
 function SignUpPage() {
   const navigate = useNavigate();
@@ -31,7 +25,16 @@ function SignUpPage() {
         email: email.trim(),
         password
       });
-      login(res.data.token, res.data.profile);
+
+      const { token, profile: userProfile } = res.data || {};
+      if (!token || typeof userProfile !== 'object' || userProfile == null) {
+        setError(
+          'The server did not return a valid token or profile. Open DevTools → Network → signup response and check the API.'
+        );
+        return;
+      }
+
+      login(token, userProfile);
       navigate('/');
     } catch (err) {
       setError(formatApiError(err));
@@ -45,7 +48,8 @@ function SignUpPage() {
       <header className="app-header">
         <h1>Restaurant owner sign up</h1>
         <p>
-          Create your account in <strong>restaurant_profile_table</strong>. You can sign in later with
+          Create your account in <strong>restaurant_profile_table</strong> and{' '}
+          <strong>Restaurant_Owner</strong>. You can sign in later with
           your username or email.
         </p>
       </header>

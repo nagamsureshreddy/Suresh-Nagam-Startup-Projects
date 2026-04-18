@@ -2,13 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext.jsx';
-
-function formatApiError(err) {
-  const d = err.response?.data;
-  const base = d?.message || err.message || 'Sign in failed';
-  const extra = d?.reason ? ` ${d.reason}` : '';
-  return `${base}${extra}`.trim();
-}
+import { formatApiError } from '../utils/formatApiError.js';
 
 function SignInPage() {
   const navigate = useNavigate();
