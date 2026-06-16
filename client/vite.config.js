@@ -10,11 +10,18 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       port: 3000,
+      strictPort: true,
       proxy: {
         '/api': {
           target: proxyTarget,
           changeOrigin: true,
           secure: false
+        },
+        '/socket.io': {
+          target: proxyTarget,
+          changeOrigin: true,
+          secure: false,
+          ws: true
         }
       }
     }

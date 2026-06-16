@@ -20,7 +20,13 @@ const RestaurantProfileSchema = new mongoose.Schema(
       index: true
     },
     passwordHash: { type: String, required: true, select: false },
-    ownerName: { type: String, default: '', trim: true }
+    ownerName: { type: String, default: '', trim: true },
+    role: {
+      type: String,
+      enum: ['owner', 'manager', 'staff'],
+      default: 'owner',
+      trim: true
+    }
   },
   { timestamps: true, collection: 'restaurant_profile_table' }
 );

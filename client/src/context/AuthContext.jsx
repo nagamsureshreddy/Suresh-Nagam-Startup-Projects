@@ -60,6 +60,19 @@ export function AuthProvider({ children }) {
     setProfile(null);
   }, []);
 
+  /** Apply PATCH /auth/profile (or similar) response: optional new JWT + profile */
+  const applyAuthPayload = useCallback((data) => {
+    if (data?.token) setToken(data.token);
+    if (data?.profile) setProfile(data.profile);
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (!token) return null;
+    const res = await axios.get('/api/auth/me');
+    setProfile(res.data.profile);
+    return res.data.profile;
+  }, [token]);
+
   const value = useMemo(
     () => ({
       token,
@@ -67,9 +80,11 @@ export function AuthProvider({ children }) {
       loading,
       isAuthenticated: !!profile,
       login,
-      logout
+      logout,
+      applyAuthPayload,
+      refreshProfile
     }),
-    [token, profile, loading, login, logout]
+    [token, profile, loading, login, logout, applyAuthPayload, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

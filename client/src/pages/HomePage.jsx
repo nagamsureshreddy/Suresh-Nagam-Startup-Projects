@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -19,6 +19,13 @@ function HomePage() {
   const profileRef = useRef(null);
   const navigate = useNavigate();
   const { profile, loading: authLoading, isAuthenticated, logout } = useAuth();
+  const isOwner = isAuthenticated && profile?.role === 'owner';
+  const isCustomer = isAuthenticated && profile?.role === 'customer';
+
+  const goToEnroll = () => {
+    if (isOwner) navigate('/register-restaurant');
+    else navigate('/signin', { state: { from: 'register' } });
+  };
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -71,13 +78,11 @@ function HomePage() {
             <button type="button" className="secondary-btn" onClick={() => navigate('/')}>
               Home
             </button>
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => navigate('/register-restaurant')}
-            >
-              Enroll Your Restaurant
-            </button>
+            {!isCustomer && (
+              <button type="button" className="secondary-btn" onClick={goToEnroll}>
+                {isOwner ? 'Enroll Your Restaurant' : 'Sign in to enroll'}
+              </button>
+            )}
           </div>
           <div className="profile-wrap" ref={profileRef}>
             <button
@@ -109,6 +114,17 @@ function HomePage() {
                         {profile.email}
                       </div>
                     )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-dropdown-btn"
+                      onClick={() => {
+                        navigate('/profile');
+                        setProfileOpen(false);
+                      }}
+                    >
+                      My profile
+                    </button>
                     <button
                       type="button"
                       role="menuitem"
@@ -165,7 +181,17 @@ function HomePage() {
       <main className="app-main">
         <section className="card">
           <h2>Find your restaurant</h2>
-          <p>Enter restaurant name to see matching results and open the menu page.</p>
+          <p>
+            Search for a restaurant, open its menu, and place an order.{' '}
+            {isCustomer ? (
+              <>You are signed in as a customer — use <strong>Create order</strong> on the menu page.</>
+            ) : (
+              <>
+                <Link to="/signup">Create a customer account</Link> or{' '}
+                <Link to="/signin">sign in</Link> as a customer to order.
+              </>
+            )}
+          </p>
           <form onSubmit={handleSubmit} className="form-inline">
             <input
               type="text"
@@ -195,18 +221,25 @@ function HomePage() {
 
         <section className="card secondary">
           <h2>For restaurant owners</h2>
-          <p>
-            Register your restaurant in QRunch and start sharing your menu through QR/barcodes.
-          </p>
-          <div className="owner-actions">
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => navigate('/register-restaurant')}
-            >
-              Enroll Your Restaurant
-            </button>
-          </div>
+          {isCustomer ? (
+            <p className="muted">
+              Registering a restaurant is limited to <strong>owner</strong> accounts. Your account is a
+              customer. Sign out and create an account with role &quot;Owner&quot; if you manage a
+              restaurant.
+            </p>
+          ) : (
+            <>
+              <p>
+                Register your restaurant in QRunch and start sharing your menu through QR/barcodes.
+                You must be signed in as an <strong>owner</strong>.
+              </p>
+              <div className="owner-actions">
+                <button type="button" className="secondary-btn" onClick={goToEnroll}>
+                  {isOwner ? 'Enroll Your Restaurant' : 'Sign in to enroll'}
+                </button>
+              </div>
+            </>
+          )}
         </section>
       </main>
     </div>

@@ -1,8 +1,9 @@
 import express from 'express';
 import bcryptPkg from 'bcryptjs';
 import jwtPkg from 'jsonwebtoken';
-import { RestaurantProfile } from '../models/RestaurantProfile.js';
+import { TblUser } from '../models/TblUser.js';
 import { RestaurantOwner } from '../models/RestaurantOwner.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 
 /** Node ESM often wraps CJS modules — unwrap so .hash / .sign exist */
 const bcrypt = bcryptPkg?.default ?? bcryptPkg;
@@ -13,15 +14,16 @@ const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production';
 const JWT_EXPIRES = '7d';
 
-function signToken(profile) {
+function signToken(user) {
   if (typeof jwt?.sign !== 'function') {
     throw new Error('JWT library failed to load (check jsonwebtoken install)');
   }
   return jwt.sign(
     {
-      sub: String(profile._id),
-      email: profile.email,
-      username: profile.username || ''
+      sub: String(user._id),
+      email: user.email,
+      username: user.username || '',
+      role: user.role || 'owner'
     },
     JWT_SECRET,
     { expiresIn: JWT_EXPIRES }
@@ -60,7 +62,9 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// POST /api/auth/signup — restaurant_profile_table
+const ALLOWED_ROLES = ['owner', 'customer'];
+
+// POST /api/auth/signup — persists to tbl_users; Restaurant_Owner only for role owner
 router.post('/auth/signup', async (req, res) => {
   const username = normalizeUsername(req.body.username);
   const email = normalizeEmail(req.body.email);
@@ -88,14 +92,20 @@ router.post('/auth/signup', async (req, res) => {
     return res.status(400).json({ message: 'Password must be at least 6 characters' });
   }
   if (!ownerName) {
-    return res.status(400).json({ message: 'Your name (owner) is required' });
+    return res.status(400).json({ message: 'Your name is required' });
   }
+  const roleInput = String(req.body.role || '')
+    .trim()
+    .toLowerCase();
+  if (roleInput && !ALLOWED_ROLES.includes(roleInput)) {
+    return res.status(400).json({
+      message: `Role must be one of: ${ALLOWED_ROLES.join(', ')}`
+    });
+  }
+  const role = roleInput && ALLOWED_ROLES.includes(roleInput) ? roleInput : 'owner';
 
   try {
-    const [byUser, byEmail] = await Promise.all([
-      RestaurantProfile.findOne({ username }),
-      RestaurantProfile.findOne({ email })
-    ]);
+    const [byUser, byEmail] = await Promise.all([TblUser.findOne({ username }), TblUser.findOne({ email })]);
     if (byUser) {
       return res.status(409).json({ message: 'That username is already taken' });
     }
@@ -107,50 +117,60 @@ router.post('/auth/signup', async (req, res) => {
       throw new Error('bcrypt is not loaded correctly (install: npm install bcryptjs in server folder)');
     }
     const passwordHash = await bcrypt.hash(password, 10);
-    const profile = await RestaurantProfile.create({
+    const user = await TblUser.create({
       username,
       email,
       passwordHash,
-      ownerName
+      ownerName,
+      role
     });
 
-    try {
-      await RestaurantOwner.updateOne(
-        { profileId: profile._id },
-        {
-          $set: {
-            username: profile.username,
-            email: profile.email,
-            ownerName: profile.ownerName || ''
-          }
-        },
-        { upsert: true }
-      );
-    } catch (ownerErr) {
-      await RestaurantProfile.findByIdAndDelete(profile._id);
-      // eslint-disable-next-line no-console
-      console.error(ownerErr);
-      return res.status(500).json({
-        message: 'Could not complete owner registration',
-        reason: ownerErr.message || String(ownerErr)
-      });
-    }
-
-    const ownerRow = await RestaurantOwner.findOne({ profileId: profile._id });
-    if (!ownerRow) {
-      await RestaurantProfile.findByIdAndDelete(profile._id);
-      return res.status(500).json({
-        message: 'Could not complete owner registration',
-        reason: 'Owner document was not found after save'
-      });
+    let ownerRow = null;
+    if (role === 'owner') {
+      try {
+        ownerRow = await RestaurantOwner.create({
+          profileId: user._id,
+          username: user.username,
+          email: user.email,
+          ownerName: user.ownerName || '',
+          role: 'owner'
+        });
+      } catch (ownerErr) {
+        const dup = ownerErr.code === 11000 || ownerErr.codeName === 'DuplicateKey';
+        if (dup) {
+          ownerRow = await RestaurantOwner.findOneAndUpdate(
+            { profileId: user._id },
+            {
+              $set: {
+                username: user.username,
+                email: user.email,
+                ownerName: user.ownerName || '',
+                role: 'owner'
+              }
+            },
+            { new: true }
+          );
+        }
+        if (!ownerRow) {
+          await TblUser.findByIdAndDelete(user._id);
+          // eslint-disable-next-line no-console
+          console.error(ownerErr);
+          return res.status(500).json({
+            message: 'Could not complete owner registration',
+            reason: ownerErr.message || String(ownerErr)
+          });
+        }
+      }
     }
 
     let token;
     try {
-      token = signToken(profile);
+      token = signToken(user);
     } catch (jwtErr) {
-      await RestaurantProfile.findByIdAndDelete(profile._id);
-      await RestaurantOwner.deleteOne({ _id: ownerRow._id });
+      await TblUser.findByIdAndDelete(user._id);
+      if (ownerRow) {
+        await RestaurantOwner.deleteOne({ _id: ownerRow._id });
+      }
       // eslint-disable-next-line no-console
       console.error(jwtErr);
       return res.status(500).json({
@@ -158,28 +178,32 @@ router.post('/auth/signup', async (req, res) => {
         reason: jwtErr.message || String(jwtErr)
       });
     }
-    return res.status(201).json({
+
+    const body = {
       message: 'Account created',
       token,
       profile: {
-        id: profile._id,
-        username: profile.username,
-        email: profile.email,
-        ownerName: profile.ownerName
-      },
-      /** Matches MongoDB Atlas: database Restaurant_Menu → collection Restaurant_Owner */
-      ownerRegistry: {
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        ownerName: user.ownerName,
+        role: user.role || 'owner'
+      }
+    };
+    if (ownerRow) {
+      body.ownerRegistry = {
         collection: 'Restaurant_Owner',
         id: ownerRow._id
-      }
-    });
+      };
+    }
+    return res.status(201).json(body);
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error(err);
     if (err.name === 'ValidationError') {
       const details = Object.values(err.errors || {}).map((e) => e.message);
       return res.status(400).json({
-        message: 'Invalid profile data',
+        message: 'Invalid user data',
         details,
         reason: details.join(' ')
       });
@@ -215,32 +239,33 @@ router.post('/auth/signin', async (req, res) => {
   }
 
   try {
-    let profile;
+    let user;
     if (identifier.includes('@')) {
-      const email = normalizeEmail(identifier);
-      profile = await RestaurantProfile.findOne({ email }).select('+passwordHash');
+      const em = normalizeEmail(identifier);
+      user = await TblUser.findOne({ email: em }).select('+passwordHash');
     } else {
-      profile = await RestaurantProfile.findOne({ username: identifier }).select('+passwordHash');
+      user = await TblUser.findOne({ username: identifier }).select('+passwordHash');
     }
 
-    if (!profile) {
+    if (!user) {
       return res.status(401).json({ message: 'Invalid email/username or password' });
     }
 
-    const ok = await bcrypt.compare(password, profile.passwordHash);
+    const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) {
       return res.status(401).json({ message: 'Invalid email/username or password' });
     }
 
-    const token = signToken(profile);
+    const token = signToken(user);
     return res.json({
       message: 'Signed in',
       token,
       profile: {
-        id: profile._id,
-        username: profile.username,
-        email: profile.email,
-        ownerName: profile.ownerName
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        ownerName: user.ownerName,
+        role: user.role || 'owner'
       }
     });
   } catch (err) {
@@ -253,6 +278,110 @@ router.post('/auth/signin', async (req, res) => {
   }
 });
 
+// PATCH /api/auth/profile — display name, username, email; optional password change
+router.patch('/auth/profile', requireAuth, async (req, res) => {
+  const user = req.authUser;
+  const { ownerName, username, email, currentPassword, newPassword } = req.body;
+
+  let emailChanged = false;
+  let usernameChanged = false;
+
+  try {
+    if (ownerName !== undefined) {
+      user.ownerName = String(ownerName || '').trim();
+    }
+
+    if (username !== undefined) {
+      const u = normalizeUsername(username);
+      if (!u || u.length < 3) {
+        return res.status(400).json({ message: 'Username must be at least 3 characters' });
+      }
+      if (!/^[a-z0-9][a-z0-9_-]*$/.test(u)) {
+        return res.status(400).json({
+          message:
+            'Username must start with a letter or number and may only contain letters, numbers, underscore, and hyphen'
+        });
+      }
+      const taken = await TblUser.findOne({ username: u, _id: { $ne: user._id } });
+      if (taken) {
+        return res.status(409).json({ message: 'That username is already taken' });
+      }
+      if (user.username !== u) usernameChanged = true;
+      user.username = u;
+    }
+
+    if (email !== undefined) {
+      const em = normalizeEmail(email);
+      if (!isValidEmail(em)) {
+        return res.status(400).json({ message: 'Please enter a valid email address' });
+      }
+      const taken = await TblUser.findOne({ email: em, _id: { $ne: user._id } });
+      if (taken) {
+        return res.status(409).json({ message: 'An account with this email already exists' });
+      }
+      if (user.email !== em) emailChanged = true;
+      user.email = em;
+    }
+
+    if (newPassword != null && String(newPassword).length > 0) {
+      const pwd = String(newPassword);
+      if (pwd.length < 6) {
+        return res.status(400).json({ message: 'New password must be at least 6 characters' });
+      }
+      const withHash = await TblUser.findById(user._id).select('+passwordHash');
+      if (!withHash) {
+        return res.status(401).json({ message: 'Invalid session' });
+      }
+      const cur = String(currentPassword || '');
+      if (!cur) {
+        return res.status(400).json({ message: 'Enter your current password to set a new password' });
+      }
+      const ok = await bcrypt.compare(cur, withHash.passwordHash);
+      if (!ok) {
+        return res.status(401).json({ message: 'Current password is incorrect' });
+      }
+      user.passwordHash = await bcrypt.hash(pwd, 10);
+    }
+
+    await user.save();
+
+    if (user.role === 'owner') {
+      await RestaurantOwner.findOneAndUpdate(
+        { profileId: user._id },
+        {
+          $set: {
+            username: user.username,
+            email: user.email,
+            ownerName: user.ownerName || ''
+          }
+        }
+      );
+    }
+
+    const profile = {
+      id: user._id,
+      username: user.username,
+      email: user.email,
+      ownerName: user.ownerName,
+      role: user.role || 'owner'
+    };
+
+    const body = { profile };
+    if (emailChanged || usernameChanged) {
+      body.token = signToken(user);
+    }
+
+    return res.json(body);
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error(err);
+    if (err.code === 11000 || err.codeName === 'DuplicateKey') {
+      return res.status(409).json({ message: 'Username or email already in use' });
+    }
+    return res.status(500).json({ message: 'Could not update profile', reason: err.message || String(err) });
+  }
+});
+
 // GET /api/auth/me
 router.get('/auth/me', async (req, res) => {
   const token = authHeader(req);
@@ -262,16 +391,17 @@ router.get('/auth/me', async (req, res) => {
 
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const profile = await RestaurantProfile.findById(payload.sub);
-    if (!profile) {
+    const user = await TblUser.findById(payload.sub);
+    if (!user) {
       return res.status(401).json({ message: 'Invalid session' });
     }
     return res.json({
       profile: {
-        id: profile._id,
-        username: profile.username,
-        email: profile.email,
-        ownerName: profile.ownerName
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        ownerName: user.ownerName,
+        role: user.role || 'owner'
       }
     });
   } catch {

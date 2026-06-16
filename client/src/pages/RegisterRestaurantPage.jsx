@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../context/AuthContext.jsx';
+import { formatApiError } from '../utils/formatApiError.js';
 
 const emptyMenuItem = () => ({
   name: '',
@@ -11,12 +13,14 @@ const emptyMenuItem = () => ({
   avgRating: '',
   allergies: '',
   imageFiles: [],
+  youtubeUrl: '',
   spiceLevel: 'none',
   isTrending: false
 });
 
 function RegisterRestaurantPage() {
   const navigate = useNavigate();
+  const { isAuthenticated, profile, loading: authLoading } = useAuth();
   const [form, setForm] = useState({
     ownerName: '',
     restaurantName: '',
@@ -117,7 +121,8 @@ function RegisterRestaurantPage() {
             .filter(Boolean),
           images: item.imageFiles,
           spiceLevel: item.spiceLevel,
-          isTrending: item.isTrending
+          isTrending: item.isTrending,
+          youtubeUrl: item.youtubeUrl || ''
         }))
       };
 
@@ -128,17 +133,71 @@ function RegisterRestaurantPage() {
         `Registration successful. Restaurant ID: ${restaurantId}${slug ? ` | Slug: ${slug}` : ''}`
       );
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to register restaurant');
+      setError(formatApiError(err));
     } finally {
       setLoading(false);
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="app-shell app-main">
+        <p className="muted">Loading account…</p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="app-shell">
+        <header className="app-header">
+          <h1>Register Your Restaurant</h1>
+          <p>Sign in with a restaurant <strong>owner</strong> account to register.</p>
+        </header>
+        <main className="app-main">
+          <section className="card">
+            <p>
+              <Link to="/signin" state={{ from: 'register' }}>
+                Sign in
+              </Link>{' '}
+              or{' '}
+              <Link to="/signup">create an account</Link> and choose role <strong>Owner</strong>.
+            </p>
+            <button type="button" className="secondary-btn" onClick={() => navigate(-1)}>
+              Go back
+            </button>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  if (profile?.role !== 'owner') {
+    return (
+      <div className="app-shell">
+        <header className="app-header">
+          <h1>Register Your Restaurant</h1>
+        </header>
+        <main className="app-main">
+          <section className="card">
+            <p className="form-error" role="alert">
+              Only accounts with the <strong>owner</strong> role can register a restaurant. Your role
+              is <strong>{profile?.role || 'unknown'}</strong>.
+            </p>
+            <button type="button" className="secondary-btn" onClick={() => navigate('/')}>
+              Back to home
+            </button>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell">
       <header className="app-header">
         <h1>Register Your Restaurant</h1>
-        <p>Create your QRunch website profile and publish your full menu.</p>
+        <p>Create your QRunch website profile and publish your full menu. Signed in as owner.</p>
       </header>
 
       <main className="app-main">
@@ -286,6 +345,25 @@ function RegisterRestaurantPage() {
                   {item.imageFiles.length > 0 && (
                     <p className="muted">{item.imageFiles.length} image(s) selected</p>
                   )}
+                  <div
+                    className={
+                      item.imageFiles.length === 0 ? 'menu-item-youtube-spotlight' : 'menu-item-youtube-wrap'
+                    }
+                  >
+                    <label className="menu-item-youtube-label">
+                      YouTube or Shorts link (optional)
+                      <input
+                        type="url"
+                        inputMode="url"
+                        placeholder="https://www.youtube.com/shorts/… or watch?v=…"
+                        value={item.youtubeUrl}
+                        onChange={(e) => handleMenuItemChange(index, 'youtubeUrl', e.target.value)}
+                      />
+                    </label>
+                    <p className="muted menu-item-youtube-hint">
+                      If you don&apos;t add photos, guests can play this clip on your menu instead.
+                    </p>
+                  </div>
                   <select
                     value={item.spiceLevel}
                     onChange={(e) => handleMenuItemChange(index, 'spiceLevel', e.target.value)}
@@ -327,7 +405,14 @@ function RegisterRestaurantPage() {
           </form>
 
           {error && <p className="form-error">{error}</p>}
-          {success && <p className="form-success">{success}</p>}
+          {success && (
+            <div className="form-success-wrap">
+              <p className="form-success">{success}</p>
+              <p>
+                <Link to="/profile">View your menu on your profile</Link>
+              </p>
+            </div>
+          )}
         </section>
       </main>
     </div>

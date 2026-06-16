@@ -1,7 +1,7 @@
 import express from 'express';
 import { Restaurant } from '../models/Restaurant.js';
 import { MenuItem } from '../models/MenuItem.js';
-import { RestImage } from '../models/RestImage.js';
+import { hydrateMenuItemsForRestaurant } from '../lib/hydrateRestaurantMenu.js';
 
 const router = express.Router();
 
@@ -47,29 +47,7 @@ router.get('/menu/restaurant/:restaurantId', async (req, res) => {
       return res.status(404).json({ message: 'Restaurant not found' });
     }
 
-    let items = [];
-    if (Array.isArray(restaurant.menuItems) && restaurant.menuItems.length > 0) {
-      const menuItems = restaurant.menuItems.map((item) => item.toObject());
-      const imageIds = menuItems
-        .flatMap((item) => (Array.isArray(item.images) ? item.images : []))
-        .map((id) => String(id));
-
-      if (imageIds.length > 0) {
-        const imageDocs = await RestImage.find({ _id: { $in: imageIds } }).select('_id image');
-        const imageMap = new Map(imageDocs.map((img) => [String(img._id), img.image]));
-
-        items = menuItems.map((item) => ({
-          ...item,
-          images: (Array.isArray(item.images) ? item.images : [])
-            .map((id) => imageMap.get(String(id)))
-            .filter(Boolean)
-        }));
-      } else {
-        items = menuItems;
-      }
-    } else {
-      items = await MenuItem.find({ restaurant: restaurant._id }).sort({ createdAt: 1 });
-    }
+    const items = await hydrateMenuItemsForRestaurant(restaurant);
 
     res.json({ restaurant, items });
   } catch (err) {

@@ -4,6 +4,7 @@ import axios from 'axios';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { OwnerOrderAlertsProvider } from './context/OwnerOrderAlertsContext.jsx';
 
 import './styles.css';
 
@@ -21,7 +22,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <OwnerOrderAlertsProvider>
+          <App />
+        </OwnerOrderAlertsProvider>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>

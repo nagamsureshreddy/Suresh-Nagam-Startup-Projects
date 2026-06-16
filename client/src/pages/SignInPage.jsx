@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatApiError } from '../utils/formatApiError.js';
 
 function SignInPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +23,14 @@ function SignInPage() {
         password
       });
       login(res.data.token, res.data.profile);
-      navigate('/');
+      let next = '/';
+      if (location.state?.from === 'register') next = '/register-restaurant';
+      else if (location.state?.from === 'order' && location.state?.returnTo) next = location.state.returnTo;
+      else if (location.state?.from === 'profile') next = '/profile';
+      else if (typeof location.state?.from === 'string' && location.state.from.startsWith('/')) {
+        next = location.state.from;
+      }
+      navigate(next, { replace: true });
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -33,8 +41,8 @@ function SignInPage() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <h1>Restaurant owner sign in</h1>
-        <p>Sign in with your <strong>username</strong> or <strong>email</strong>, then your password.</p>
+        <h1>Sign in</h1>
+        <p>Sign in with your <strong>username</strong> or <strong>email</strong> to order from restaurants or manage your account.</p>
       </header>
       <main className="app-main">
         <section className="card">
@@ -70,7 +78,7 @@ function SignInPage() {
           </form>
           {error && <p className="form-error">{error}</p>}
           <p className="muted" style={{ marginTop: '1rem' }}>
-            No account? <Link to="/signup">Sign up</Link>
+            No account? <Link to="/signup" state={location.state}>Sign up</Link>
           </p>
         </section>
       </main>

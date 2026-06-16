@@ -8,7 +8,7 @@ const ProfileRestaurantSchema = new mongoose.Schema(
   {
     ownerProfileId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'RestaurantProfile',
+      ref: 'TblUser',
       index: true,
       sparse: true
     },
