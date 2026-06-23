@@ -27,11 +27,11 @@ function MenuItemAddRow({
 
   const handleAdd = () => {
     if (disabled) {
-      setHint('Sign in with a customer account to add items.');
+      setHint('Please complete check-in at the top to add items.');
       return;
     }
     if (!canAdd) {
-      setHint('Sign in with a customer account to add items.');
+      setHint('Please complete check-in at the top to add items.');
       return;
     }
     if (Number.isNaN(priceNum)) {
@@ -46,8 +46,8 @@ function MenuItemAddRow({
       quantity: qty,
       spiceLevel
     });
-    setHint('Added to cart — check Your cart above or keep browsing.');
-    setTimeout(() => setHint(''), 2000);
+    setHint('Added ✓');
+    setTimeout(() => setHint(''), 1800);
   };
 
   return (

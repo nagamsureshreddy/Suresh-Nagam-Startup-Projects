@@ -30,6 +30,12 @@ const CustomerCartSchema = new mongoose.Schema(
       index: true
     },
     tableNumber: { type: String, trim: true, default: '' },
+    /** Visitor info collected when customer first adds an item */
+    visitorName: { type: String, trim: true, default: '' },
+    visitorEmail: { type: String, trim: true, lowercase: true, default: '' },
+    visitorPhone: { type: String, trim: true, default: '' },
+    adultsCount: { type: Number, default: 0, min: 0 },
+    kidsCount: { type: Number, default: 0, min: 0 },
     items: { type: [CustomerCartLineSchema], default: [] }
   },
   { timestamps: true, collection: 'customer_cart_table' }

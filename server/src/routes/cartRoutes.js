@@ -40,11 +40,16 @@ function normalizeItems(rawItems) {
 
 function cartPayload(doc) {
   if (!doc) {
-    return { tableNumber: '', items: [] };
+    return { tableNumber: '', visitorName: '', visitorEmail: '', visitorPhone: '', adultsCount: 0, kidsCount: 0, items: [] };
   }
   const o = typeof doc.toObject === 'function' ? doc.toObject() : doc;
   return {
     tableNumber: o.tableNumber || '',
+    visitorName: o.visitorName || '',
+    visitorEmail: o.visitorEmail || '',
+    visitorPhone: o.visitorPhone || '',
+    adultsCount: o.adultsCount ?? 0,
+    kidsCount: o.kidsCount ?? 0,
     items: (o.items || []).map((line) => ({
       cartKey: line.cartKey,
       menuItemId: String(line.menuItemId),
@@ -79,7 +84,7 @@ router.get('/cart/restaurant/:restaurantId', requireAuth, requireCustomer, async
 // PUT /api/cart/restaurant/:restaurantId — save full cart for this customer + restaurant
 router.put('/cart/restaurant/:restaurantId', requireAuth, requireCustomer, async (req, res) => {
   const { restaurantId } = req.params;
-  const { tableNumber, items } = req.body;
+  const { tableNumber, items, visitorName, visitorEmail, visitorPhone, adultsCount, kidsCount } = req.body;
 
   if (!mongoose.isValidObjectId(restaurantId)) {
     return res.status(400).json({ message: 'Invalid restaurant id' });
@@ -89,17 +94,23 @@ router.put('/cart/restaurant/:restaurantId', requireAuth, requireCustomer, async
     const normalizedItems = normalizeItems(items);
     const table = String(tableNumber || '').trim();
 
+    const $set = {
+      tableNumber: table,
+      items: normalizedItems
+    };
+
+    if (visitorName !== undefined) $set.visitorName = String(visitorName || '').trim();
+    if (visitorEmail !== undefined) $set.visitorEmail = String(visitorEmail || '').trim().toLowerCase();
+    if (visitorPhone !== undefined) $set.visitorPhone = String(visitorPhone || '').trim();
+    if (adultsCount !== undefined) $set.adultsCount = Math.max(0, Math.floor(Number(adultsCount) || 0));
+    if (kidsCount !== undefined) $set.kidsCount = Math.max(0, Math.floor(Number(kidsCount) || 0));
+
     const cart = await CustomerCart.findOneAndUpdate(
       {
         customerProfileId: req.authUser._id,
         restaurantId: new mongoose.Types.ObjectId(restaurantId)
       },
-      {
-        $set: {
-          tableNumber: table,
-          items: normalizedItems
-        }
-      },
+      { $set },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 

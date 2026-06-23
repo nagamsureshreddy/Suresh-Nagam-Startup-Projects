@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCustomerRestaurantCart } from '../hooks/useCustomerRestaurantCart.js';
+import { useGuestSession } from '../hooks/useGuestSession.js';
 import MenuItemAddRow from '../components/MenuItemAddRow.jsx';
 import MenuCartPanel from '../components/MenuCartPanel.jsx';
 import MenuOrderCheckout from '../components/MenuOrderCheckout.jsx';
+import MenuCheckin from '../components/MenuCheckin.jsx';
 import { menuItemId } from '../utils/menuCart.js';
 import { parseYoutubeVideoId, youtubeEmbedSrc } from '../utils/youtubeUrl.js';
 
@@ -88,10 +90,11 @@ function MenuPage() {
   const { restaurantId: routeName } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { profile, loading: authLoading, isAuthenticated } = useAuth();
-  const isCustomer = isAuthenticated && profile?.role === 'customer';
-  const isOwner = isAuthenticated && profile?.role === 'owner';
+  const { profile, loading: authLoading } = useAuth();
+  const isCustomer = profile?.role === 'customer';
+  const isOwner = profile?.role === 'owner';
   const restaurantLookup = searchParams.get('id') || routeName;
+
   const [loading, setLoading] = useState(true);
   const [restaurant, setRestaurant] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
@@ -100,20 +103,24 @@ function MenuPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState('');
 
+  // Visitor info gate — collected on check-in screen before menu is shown
+  const [checkedIn, setCheckedIn] = useState(false);
+  const [localVisitor, setLocalVisitor] = useState(null);
+
   const restaurantId = restaurant?._id ? String(restaurant._id) : '';
   const profileId = getProfileId(profile);
 
+  // ── Signed-in customer cart (MongoDB, linked to account) ─────────────────
   const {
-    cart,
-    cartHydrated,
-    cartError,
-    canUseCart,
-    addLine,
-    removeLine,
-    updateQuantity,
-    persistTableNumber,
-    clearRemoteCart,
-    resetLocalCart
+    cart: memberCart,
+    cartError: memberCartError,
+    visitorInfo: memberVisitorInfo,
+    addLine: memberAddLine,
+    removeLine: memberRemoveLine,
+    updateQuantity: memberUpdateQty,
+    persistTableNumber: memberPersistTable,
+    clearRemoteCart: memberClearCart,
+    resetLocalCart: memberResetCart
   } = useCustomerRestaurantCart({
     restaurantId,
     profileId,
@@ -122,7 +129,55 @@ function MenuPage() {
     setTableNumber
   });
 
+  // ── Guest session cart (email-verified, no account required) ─────────────
+  const guestSession = useGuestSession({
+    restaurantId,
+    enabled: !isCustomer && Boolean(restaurantId)
+  });
+
+  // Pick the active cart source
+  const usingGuest = !isCustomer && !isOwner;
+  const cart = usingGuest ? guestSession.cart : memberCart;
+  const cartError = usingGuest ? guestSession.cartError : memberCartError;
+  const addLine = usingGuest ? guestSession.addLine : memberAddLine;
+  const removeLine = usingGuest ? guestSession.removeLine : memberRemoveLine;
+  const updateQuantity = usingGuest ? guestSession.updateQuantity : memberUpdateQty;
+
+  // Restore check-in state from guest session or member visitor info
+  useEffect(() => {
+    if (checkedIn) return;
+    if (usingGuest && guestSession.isVerified && guestSession.visitorInfo?.visitorName) {
+      setLocalVisitor(guestSession.visitorInfo);
+      setCheckedIn(true);
+    } else if (!usingGuest && memberVisitorInfo?.visitorName) {
+      setLocalVisitor(memberVisitorInfo);
+      setCheckedIn(true);
+    }
+  }, [
+    checkedIn,
+    usingGuest,
+    guestSession.isVerified,
+    guestSession.visitorInfo,
+    memberVisitorInfo
+  ]);
+
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+  // Defined early so it can be passed to MenuCheckin as prefill
+  const activeVisitor = localVisitor || (usingGuest ? guestSession.visitorInfo : memberVisitorInfo);
+
+  const handleCheckin = useCallback(
+    (checkinData) => {
+      const { sessionToken, ...info } = checkinData;
+      setLocalVisitor(info);
+      setCheckedIn(true);
+      if (usingGuest && sessionToken) {
+        guestSession.onVerified({ sessionToken, ...info });
+      } else if (!usingGuest && restaurantId) {
+        memberAddLine({ menuItemId: null, _skip: true, visitorInfo: info });
+      }
+    },
+    [usingGuest, guestSession, restaurantId, memberAddLine]
+  );
 
   const addToCart = useCallback(
     (line) => {
@@ -135,17 +190,27 @@ function MenuPage() {
   const handleTableChange = useCallback(
     (value) => {
       setTableNumber(value);
-      persistTableNumber(value);
+      if (usingGuest) {
+        guestSession.setTableNumber(value);
+      } else {
+        memberPersistTable(value);
+      }
     },
-    [persistTableNumber]
+    [usingGuest, guestSession, memberPersistTable]
   );
 
   const handleOrderSuccess = useCallback(async () => {
-    await clearRemoteCart();
-    resetLocalCart();
+    if (usingGuest) {
+      await guestSession.clearCart();
+    } else {
+      await memberClearCart();
+      memberResetCart();
+    }
+    setLocalVisitor(null);
+    setCheckedIn(false);
     setOrderSuccess('Order submitted! The restaurant will prepare your items.');
     setTimeout(() => setOrderSuccess(''), 8000);
-  }, [clearRemoteCart, resetLocalCart]);
+  }, [usingGuest, guestSession, memberClearCart, memberResetCart]);
 
   useEffect(() => {
     async function fetchData() {
@@ -164,7 +229,7 @@ function MenuPage() {
     fetchData();
   }, [restaurantLookup]);
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
       <div className="menu-reel-root menu-reel-root--loading">
         <div className="menu-reel-frame menu-reel-frame--static">
@@ -188,97 +253,93 @@ function MenuPage() {
     );
   }
 
+  // --- CHECK-IN GATE ---
+  // Show check-in screen first (skip for owners just browsing their own menu)
+  if (!checkedIn && !isOwner) {
+    return (
+      <MenuCheckin
+        restaurant={restaurant}
+        profile={profile}
+        prefill={activeVisitor}
+        onCheckin={handleCheckin}
+      />
+    );
+  }
+
   const title = restaurant?.name || 'Menu';
   const restaurantState = restaurant?.address?.state || restaurant?.location || '';
-  const menuReturnPath =
-    restaurant?._id
-      ? `/menu/${encodeURIComponent(toUrlName(restaurant.name) || 'restaurant')}?id=${encodeURIComponent(restaurant._id)}`
-      : '/';
-
-  const orderSignInState = { from: 'order', returnTo: menuReturnPath };
 
   return (
     <div className="menu-reel-root">
       <div className="menu-reel-frame">
-        <header className="menu-reel-topbar">
+
+        {/* ── TOP BAR ── */}
+        <header className="menu-reel-topbar menu-reel-topbar--with-checkout">
           <button type="button" className="menu-reel-topbar-back" onClick={() => navigate(-1)} aria-label="Back">
             ←
           </button>
           <div className="menu-reel-topbar-title">
             <span className="menu-reel-topbar-name">{title}</span>
-            {restaurant?.location && <span className="menu-reel-topbar-sub">{restaurant.location}</span>}
+            {activeVisitor?.visitorName && (
+              <span className="menu-reel-topbar-guest">
+                {activeVisitor.visitorName}
+                {activeVisitor.adultsCount
+                  ? ` · ${activeVisitor.adultsCount} adult${activeVisitor.adultsCount > 1 ? 's' : ''}`
+                  : ''}
+                {activeVisitor.kidsCount ? `, ${activeVisitor.kidsCount} kid${activeVisitor.kidsCount > 1 ? 's' : ''}` : ''}
+              </span>
+            )}
           </div>
-          <button type="button" className="menu-reel-topbar-home" onClick={() => navigate('/')}>
-            Home
+          <button
+            type="button"
+            className={`menu-topbar-checkout-btn${cartCount > 0 ? ' menu-topbar-checkout-btn--active' : ''}`}
+            onClick={() => setCheckoutOpen(true)}
+            disabled={cartCount === 0}
+          >
+            {cartCount > 0 ? `Checkout (${cartCount})` : 'Cart'}
           </button>
         </header>
 
+        {/* ── TABLE + CART STRIP ── */}
         <div className="menu-order-bar">
-          {authLoading ? (
-            <p className="muted menu-order-bar-hint">Loading account…</p>
-          ) : isCustomer ? (
-            <>
-              <p className="menu-order-bar-title">Create order</p>
-              <p className="menu-order-customer-hint">
-                Signed in as <strong>{profile.ownerName || profile.username}</strong> — cart saved to your
-                account.
-              </p>
-              <div className="menu-order-bar-row">
-                <label className="menu-order-table-label">
-                  <span className="menu-order-table-text">Table #</span>
-                  <input
-                    type="text"
-                    className="menu-order-table-input"
-                    placeholder="e.g. 12"
-                    value={tableNumber}
-                    onChange={(e) => handleTableChange(e.target.value)}
-                    autoComplete="off"
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="menu-order-review-btn"
-                  disabled={cart.length === 0 || !tableNumber.trim()}
-                  onClick={() => setCheckoutOpen(true)}
-                >
-                  Review order ({cartCount})
-                </button>
-              </div>
-              {cartError && <p className="form-error menu-order-cart-sync-error">{cartError}</p>}
-              {orderSuccess && <p className="form-success menu-order-success">{orderSuccess}</p>}
-              {!cartHydrated && canUseCart ? (
-                <p className="muted menu-order-bar-hint">Loading your saved cart…</p>
-              ) : null}
-              <MenuCartPanel
-                cart={cart}
-                cartCount={cartCount}
-                tableNumber={tableNumber}
-                restaurantState={restaurantState}
-                onRemoveLine={removeLine}
-                onQuantityChange={updateQuantity}
-                onReview={() => setCheckoutOpen(true)}
-                reviewDisabled={cart.length === 0 || !tableNumber.trim()}
+          <div className="menu-order-bar-row">
+            <label className="menu-order-table-label">
+              <span className="menu-order-table-text">Table #</span>
+              <input
+                type="text"
+                className="menu-order-table-input"
+                placeholder="e.g. 12"
+                value={tableNumber}
+                onChange={(e) => handleTableChange(e.target.value)}
+                autoComplete="off"
               />
-            </>
-          ) : (
-            <div className="menu-order-signin-prompt">
-              <p className="menu-order-bar-title">Create order</p>
-              {isOwner ? (
-                <p className="muted">
-                  You are signed in as an <strong>owner</strong>. Sign out and sign in with a{' '}
-                  <strong>customer</strong> account to place an order here.
-                </p>
-              ) : (
-                <p className="muted">
-                  <Link to="/signin" state={orderSignInState}>Sign in</Link> or{' '}
-                  <Link to="/signup" state={orderSignInState}>create a customer account</Link> to browse
-                  the menu and place an order at this restaurant.
-                </p>
-              )}
-            </div>
+            </label>
+            <button
+              type="button"
+              className="menu-order-review-btn"
+              disabled={cartCount === 0 || !tableNumber.trim()}
+              onClick={() => setCheckoutOpen(true)}
+            >
+              Review order ({cartCount})
+            </button>
+          </div>
+          {cartError && <p className="form-error menu-order-cart-sync-error">{cartError}</p>}
+          {orderSuccess && <p className="form-success menu-order-success">{orderSuccess}</p>}
+          {cartCount > 0 && (
+            <MenuCartPanel
+              cart={cart}
+              cartCount={cartCount}
+              tableNumber={tableNumber}
+              restaurantState={restaurantState}
+              onRemoveLine={removeLine}
+              onQuantityChange={updateQuantity}
+              onReview={() => setCheckoutOpen(true)}
+              reviewDisabled={cartCount === 0 || !tableNumber.trim()}
+            />
           )}
         </div>
 
+        {/* ── MENU REEL ── */}
         <div className="menu-reel-viewport">
           {menuItems.length === 0 ? (
             <div className="menu-reel-slide menu-reel-slide--empty">
@@ -300,15 +361,17 @@ function MenuPage() {
               const avgRating = Number(item.avgRating);
               const hasRating = item.avgRating != null && item.avgRating !== '' && !Number.isNaN(avgRating);
               const ratingsCount = Number(item.ratingsCount) || 0;
-              const itemId = menuItemId(item, idx);
-              const key = itemId;
+              const itemIdVal = menuItemId(item, idx);
               const ytId = parseYoutubeVideoId(item.youtubeUrl);
               const canAddItem = !Number.isNaN(priceNum);
+              const inCart = cart
+                .filter((line) => String(line.menuItemId) === String(itemIdVal))
+                .reduce((s, line) => s + line.quantity, 0);
 
               return (
-                <article key={key} className="menu-reel-slide">
+                <article key={itemIdVal} className="menu-reel-slide">
                   <div className="menu-reel-media" aria-hidden={!img && !ytId}>
-                    <MenuReelMedia key={key} item={item} idx={idx} img={img} />
+                    <MenuReelMedia item={item} idx={idx} img={img} />
                   </div>
 
                   <div className="menu-reel-caption">
@@ -378,18 +441,12 @@ function MenuPage() {
 
                     <MenuItemAddRow
                       item={item}
-                      itemId={itemId}
+                      itemId={itemIdVal}
                       priceNum={priceNum}
-                      canAdd={canAddItem && canUseCart}
+                      canAdd={canAddItem}
                       onAdd={addToCart}
-                      disabled={!isCustomer || !canUseCart}
-                      inCartQty={
-                        isCustomer
-                          ? cart
-                              .filter((line) => String(line.menuItemId) === String(itemId))
-                              .reduce((s, line) => s + line.quantity, 0)
-                          : 0
-                      }
+                      disabled={false}
+                      inCartQty={inCart}
                     />
                   </div>
                 </article>
@@ -399,12 +456,14 @@ function MenuPage() {
         </div>
 
         <MenuOrderCheckout
-          open={checkoutOpen && isCustomer}
+          open={checkoutOpen}
           onClose={() => setCheckoutOpen(false)}
           restaurantId={restaurant?._id}
           tableNumber={tableNumber}
           cart={cart}
           profile={isCustomer ? profile : null}
+          visitorInfo={activeVisitor}
+          guestSessionToken={usingGuest ? guestSession.sessionToken : null}
           restaurantState={restaurantState}
           onSuccess={handleOrderSuccess}
         />

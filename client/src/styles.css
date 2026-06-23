@@ -513,6 +513,291 @@ body {
   text-overflow: ellipsis;
 }
 
+.menu-reel-topbar-guest {
+  font-size: 0.68rem;
+  color: #6ee7b7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Checkout button in topbar */
+.menu-topbar-checkout-btn {
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255,255,255,0.25);
+  background: rgba(15, 23, 42, 0.55);
+  color: #f3f4f6;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.menu-topbar-checkout-btn--active {
+  background: #22c55e;
+  border-color: #16a34a;
+  color: #fff;
+}
+
+.menu-topbar-checkout-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── CHECK-IN SCREEN ── */
+.checkin-root {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%);
+  padding: 1.5rem 1rem;
+}
+
+.checkin-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 1.25rem;
+  padding: 2.25rem 2rem;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+.checkin-restaurant-header {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.checkin-welcome {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin: 0 0 0.25rem;
+}
+
+.checkin-restaurant-name {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #f1f5f9;
+  margin: 0 0 0.35rem;
+  line-height: 1.2;
+}
+
+.checkin-restaurant-location {
+  font-size: 0.82rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.checkin-subtitle {
+  text-align: center;
+  font-size: 0.88rem;
+  color: #94a3b8;
+  margin: 0 0 1.5rem;
+}
+
+.checkin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.checkin-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.checkin-required {
+  color: #f87171;
+}
+
+.checkin-hint {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.checkin-input {
+  background: #0f172a;
+  border: 1.5px solid #334155;
+  border-radius: 0.5rem;
+  color: #f1f5f9;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.55rem 0.75rem;
+  width: 100%;
+  transition: border-color 0.15s;
+  box-sizing: border-box;
+}
+
+.checkin-input:focus {
+  outline: none;
+  border-color: #22d3ee;
+}
+
+.checkin-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.checkin-label--half {
+  width: 100%;
+}
+
+.checkin-contact-hint {
+  font-size: 0.76rem;
+  margin: 0;
+}
+
+.checkin-submit-btn {
+  margin-top: 0.5rem;
+  background: #22c55e;
+  color: #fff;
+  border: none;
+  border-radius: 0.65rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0.8rem 1.5rem;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.15s;
+}
+
+.checkin-submit-btn:hover:not(:disabled) {
+  background: #16a34a;
+}
+
+.checkin-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.checkin-field-hint {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 400;
+  margin-top: 0.15rem;
+}
+
+/* ── OTP / email verification step ── */
+.checkin-otp-header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.checkin-otp-icon {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.checkin-otp-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  margin: 0 0 0.35rem;
+}
+
+.checkin-otp-sub {
+  font-size: 0.84rem;
+  color: #94a3b8;
+  margin: 0;
+  word-break: break-all;
+}
+
+.checkin-otp-row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+}
+
+.checkin-otp-digit {
+  width: 2.8rem;
+  height: 3.5rem;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  background: #0f172a;
+  border: 2px solid #334155;
+  border-radius: 0.6rem;
+  caret-color: #22d3ee;
+  transition: border-color 0.15s;
+  outline: none;
+}
+
+.checkin-otp-digit:focus {
+  border-color: #22d3ee;
+}
+
+.checkin-otp-digit--filled {
+  border-color: #22c55e;
+  color: #22c55e;
+}
+
+.checkin-otp-error {
+  text-align: center;
+}
+
+.checkin-otp-verifying {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.84rem;
+  margin: 0;
+}
+
+.checkin-otp-footer {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.checkin-resend-btn {
+  background: none;
+  border: none;
+  color: #22d3ee;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.checkin-resend-btn:disabled {
+  color: #475569;
+  text-decoration: none;
+  cursor: default;
+}
+
+.checkin-back-btn {
+  background: none;
+  border: none;
+  color: #64748b;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.checkin-back-btn:hover {
+  color: #94a3b8;
+}
+
 .menu-reel-viewport {
   flex: 1;
   min-height: 0;
@@ -1252,6 +1537,174 @@ body {
   margin: 0.35rem 0 0;
   font-size: 0.72rem;
   color: #86efac;
+}
+
+/* —— Add-to-cart visitor info modal —— */
+.atc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.atc-modal {
+  width: 100%;
+  max-width: 21rem;
+  max-height: min(92dvh, 38rem);
+  overflow-y: auto;
+  border-radius: 1rem;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  padding: 1rem 1.1rem 1.25rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.atc-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.atc-modal-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.atc-close {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.1rem 0.3rem;
+}
+
+.atc-item-summary {
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.atc-item-name {
+  margin: 0 0 0.2rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.atc-item-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.atc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.atc-section-label {
+  margin: 0.35rem 0 0.1rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.atc-section-label--visitors {
+  margin-top: 0.55rem;
+}
+
+.atc-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.atc-label--half {
+  flex: 1;
+}
+
+.atc-required {
+  color: #f87171;
+  margin-left: 0.15rem;
+}
+
+.atc-hint {
+  color: #64748b;
+  font-size: 0.7rem;
+  margin-left: 0.2rem;
+}
+
+.atc-input {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.42rem 0.55rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(2, 6, 23, 0.8);
+  color: #f9fafb;
+  width: 100%;
+}
+
+.atc-input:focus {
+  outline: none;
+  border-color: #4ade80;
+}
+
+.atc-input--num {
+  width: 100%;
+}
+
+.atc-visitors-row {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.atc-error {
+  margin: 0.1rem 0 0;
+}
+
+.atc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.atc-proceed-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 0.6rem 1rem;
+  border-radius: 0.55rem;
+  border: none;
+  cursor: pointer;
+  background: #4ade80;
+  color: #0f172a;
+  width: 100%;
+}
+
+.atc-proceed-btn:hover {
+  background: #86efac;
+}
+
+.atc-actions .secondary-btn {
+  width: 100%;
+  text-align: center;
 }
 
 .menu-order-modal-backdrop {

@@ -10,6 +10,8 @@ function MenuOrderCheckout({
   tableNumber,
   cart,
   profile,
+  visitorInfo,
+  guestSessionToken = null,
   restaurantState = '',
   onSuccess
 }) {
@@ -22,11 +24,11 @@ function MenuOrderCheckout({
   useEffect(() => {
     if (!open) return;
     setError('');
-    if (profile?.role === 'customer') {
-      setCustomerName(profile.ownerName || '');
-      setCustomerEmail(profile.email || '');
-    }
-  }, [open, profile]);
+    // Pre-fill from visitor info collected at check-in
+    if (visitorInfo?.visitorName) setCustomerName(visitorInfo.visitorName);
+    if (visitorInfo?.visitorEmail) setCustomerEmail(visitorInfo.visitorEmail);
+    if (visitorInfo?.visitorPhone) setCustomerPhone(visitorInfo.visitorPhone);
+  }, [open, visitorInfo]);
 
   if (!open) return null;
 
@@ -40,7 +42,7 @@ function MenuOrderCheckout({
     const phone = customerPhone.trim();
 
     if (!String(tableNumber || '').trim()) {
-      setError('Enter your table number at the top before submitting.');
+      setError('Enter your table number before submitting.');
       return;
     }
     if (!name) {
@@ -54,22 +56,28 @@ function MenuOrderCheckout({
 
     setSubmitting(true);
     try {
-      await axios.post('/api/orders', {
-        restaurantId,
-        tableNumber: tableNumber.trim(),
-        customerName: name,
-        customerEmail: email,
-        customerPhone: phone,
-        items: cart.map((line) => ({
-          menuItemId: line.menuItemId,
-          quantity: line.quantity,
-          spiceLevel: line.spiceLevel
-        }))
-      });
+      const headers = {};
+      if (guestSessionToken) headers['x-guest-token'] = guestSessionToken;
+
+      await axios.post(
+        '/api/orders',
+        {
+          restaurantId,
+          tableNumber: String(tableNumber).trim(),
+          customerName: name,
+          customerEmail: email,
+          customerPhone: phone,
+          adultsCount: visitorInfo?.adultsCount ?? 0,
+          kidsCount: visitorInfo?.kidsCount ?? 0,
+          items: cart.map((line) => ({
+            menuItemId: line.menuItemId,
+            quantity: line.quantity,
+            spiceLevel: line.spiceLevel
+          }))
+        },
+        { headers }
+      );
       onSuccess();
-      setCustomerName('');
-      setCustomerEmail('');
-      setCustomerPhone('');
       onClose();
     } catch (err) {
       setError(formatApiError(err));
@@ -77,6 +85,15 @@ function MenuOrderCheckout({
       setSubmitting(false);
     }
   };
+
+  const guestInfo = visitorInfo
+    ? [
+        visitorInfo.adultsCount ? `${visitorInfo.adultsCount} adult${visitorInfo.adultsCount > 1 ? 's' : ''}` : '',
+        visitorInfo.kidsCount ? `${visitorInfo.kidsCount} kid${visitorInfo.kidsCount > 1 ? 's' : ''}` : ''
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : '';
 
   return (
     <div className="menu-order-modal-backdrop" role="presentation" onClick={onClose}>
@@ -95,7 +112,9 @@ function MenuOrderCheckout({
         </div>
 
         <p className="muted menu-order-modal-meta">
-          Table <strong>{tableNumber}</strong> · {cart.length} line(s)
+          Table <strong>{tableNumber}</strong>
+          {guestInfo && <> · {guestInfo}</>}
+          {' · '}{cart.length} item{cart.length !== 1 ? 's' : ''}
         </p>
 
         <ul className="menu-order-cart-list">
@@ -109,6 +128,7 @@ function MenuOrderCheckout({
             </li>
           ))}
         </ul>
+
         <OrderTotals subtotal={subtotal} restaurantState={restaurantState} className="menu-order-modal-totals" />
 
         <form className="menu-order-checkout-form" onSubmit={handleSubmit}>
@@ -141,11 +161,6 @@ function MenuOrderCheckout({
               placeholder="Optional if email provided"
             />
           </label>
-          <p className="muted menu-order-contact-hint">
-            {profile?.role === 'customer'
-              ? 'Your account email is saved with this order. Add a phone number if you want the restaurant to call you.'
-              : 'Provide email or phone so the restaurant can reach you.'}
-          </p>
           {error && <p className="form-error">{error}</p>}
           <div className="menu-order-modal-actions">
             <button type="submit" disabled={submitting || cart.length === 0}>

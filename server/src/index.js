@@ -14,7 +14,9 @@ import ownerRoutes from './routes/ownerRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
+import guestSessionRoutes from './routes/guestSessionRoutes.js';
 import './models/CustomerCart.js';
+import './models/CustomerSession.js';
 import './models/Order.js';
 import { initOrderSocket } from './lib/orderSocket.js';
 
@@ -30,6 +32,7 @@ app.use('/api', ownerRoutes);
 app.use('/api', authRoutes);
 app.use('/api', orderRoutes);
 app.use('/api', cartRoutes);
+app.use('/api', guestSessionRoutes);
 
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {

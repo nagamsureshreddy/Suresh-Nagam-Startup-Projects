@@ -29,6 +29,15 @@ const OrderSchema = new mongoose.Schema(
       index: true,
       default: null
     },
+    /** Verified guest session (email-verified, no account) */
+    guestSessionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'CustomerSession',
+      index: true,
+      default: null
+    },
+    adultsCount: { type: Number, default: 0, min: 0 },
+    kidsCount: { type: Number, default: 0, min: 0 },
     tableNumber: { type: String, required: true, trim: true },
     customerName: { type: String, required: true, trim: true },
     customerEmail: { type: String, trim: true, lowercase: true, default: '' },

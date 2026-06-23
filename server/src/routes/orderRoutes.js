@@ -2,6 +2,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { Restaurant } from '../models/Restaurant.js';
 import { Order, ORDER_SPICE_LEVELS } from '../models/Order.js';
+import { CustomerSession } from '../models/CustomerSession.js';
 import { optionalAuth } from '../middleware/optionalAuth.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { emitNewOrderToOwner } from '../lib/orderSocket.js';
@@ -94,7 +95,7 @@ router.get('/orders/incoming', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/orders — customers (signed in) or guests; customer orders link to tbl_users
+// POST /api/orders — customers (signed in), verified guests (x-guest-token), or open guests
 router.post('/orders', optionalAuth, async (req, res) => {
   const {
     restaurantId,
@@ -102,17 +103,33 @@ router.post('/orders', optionalAuth, async (req, res) => {
     customerName,
     customerEmail,
     customerPhone,
+    adultsCount,
+    kidsCount,
     items
   } = req.body;
 
   let table = String(tableNumber || '').trim();
   let name = String(customerName || '').trim();
-  let email = String(customerEmail || '')
-    .trim()
-    .toLowerCase();
+  let email = String(customerEmail || '').trim().toLowerCase();
   let phone = String(customerPhone || '').trim();
 
   const authUser = req.authUser;
+
+  // Resolve guest session if token provided
+  let guestSession = null;
+  const guestToken = req.headers['x-guest-token'];
+  if (guestToken) {
+    guestSession = await CustomerSession.findOne({
+      sessionToken: guestToken,
+      verified: true,
+      sessionTokenExpiry: { $gt: new Date() }
+    });
+    if (guestSession) {
+      if (!name) name = guestSession.visitorName;
+      if (!email) email = guestSession.email;
+      if (!phone) phone = guestSession.visitorPhone;
+    }
+  }
 
   if (authUser?.role === 'owner') {
     return res.status(403).json({
@@ -209,6 +226,11 @@ router.post('/orders', optionalAuth, async (req, res) => {
 
     if (authUser?.role === 'customer') {
       orderPayload.customerProfileId = authUser._id;
+    }
+    if (guestSession) {
+      orderPayload.guestSessionId = guestSession._id;
+      orderPayload.adultsCount = Number(adultsCount) || guestSession.adultsCount || 0;
+      orderPayload.kidsCount = Number(kidsCount) || guestSession.kidsCount || 0;
     }
 
     const order = await Order.create(orderPayload);
