@@ -1,0 +1,100 @@
+.adhoc-fields {
+  margin-top: 0.5rem;
+}
+
+.adhoc-fields-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.adhoc-fields-help {
+  color: var(--color-gray);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  max-width: 520px;
+  margin: 0;
+}
+
+.adhoc-fields-empty {
+  padding: 1.25rem 1rem;
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-ivory);
+  color: var(--color-gray-light);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.adhoc-fields-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.adhoc-field-row {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr auto;
+  gap: 0.85rem;
+  align-items: end;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-ivory);
+}
+
+.adhoc-field-index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-green), var(--color-green-dark));
+  color: var(--color-gold-light);
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 1.35rem;
+}
+
+.adhoc-field-row .form-group {
+  margin-bottom: 0;
+}
+
+.adhoc-remove-btn {
+  background: none;
+  border: none;
+  color: var(--color-error);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem 0.25rem;
+  margin-bottom: 0.55rem;
+  white-space: nowrap;
+}
+
+.adhoc-remove-btn:hover {
+  text-decoration: underline;
+}
+
+.adhoc-fields-error {
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+  .adhoc-field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .adhoc-field-index {
+    margin-bottom: 0;
+  }
+
+  .adhoc-remove-btn {
+    margin-bottom: 0;
+    justify-self: start;
+  }
+}

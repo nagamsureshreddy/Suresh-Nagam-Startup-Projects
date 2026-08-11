@@ -1,0 +1,131 @@
+.my-profile-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.my-profile-main-photo {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 2px solid var(--color-gold-light);
+  box-shadow: var(--shadow-md);
+}
+
+.my-profile-main-photo img,
+.photo-placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, var(--color-gold-pale), var(--color-cream));
+  font-family: var(--font-display);
+  font-size: 4rem;
+  color: var(--color-maroon);
+  min-height: 360px;
+}
+
+.my-profile-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.my-profile-gallery img {
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+}
+
+.my-profile-details {
+  padding: 2rem 2.25rem;
+}
+
+.my-profile-details::before {
+  background: linear-gradient(90deg, var(--color-maroon), var(--color-gold), var(--color-saffron));
+}
+
+.profile-header-info {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.profile-header-info h2 {
+  font-size: 1.85rem;
+  margin-bottom: 0.35rem;
+  font-family: var(--font-display);
+}
+
+.profile-meta {
+  color: var(--color-saffron);
+  font-weight: 600;
+  text-transform: capitalize;
+  margin-bottom: 0.25rem;
+  font-size: 0.92rem;
+}
+
+.profile-location {
+  color: var(--color-gray);
+}
+
+.detail-section {
+  margin-bottom: 1.75rem;
+}
+
+.detail-section h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.75rem;
+  color: var(--color-maroon);
+  font-family: var(--font-display);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.detail-section h3::before {
+  content: '✦';
+  color: var(--color-gold);
+  font-size: 0.75rem;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.95rem;
+}
+
+.detail-label {
+  color: var(--color-gray-light);
+}
+
+.detail-value {
+  font-weight: 600;
+  text-align: right;
+  color: var(--color-gray-dark);
+}
+
+.detail-text {
+  color: var(--color-gray);
+  line-height: 1.75;
+}
+
+@media (max-width: 768px) {
+  .my-profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .my-profile-main-photo {
+    max-width: 280px;
+    margin: 0 auto;
+  }
+}

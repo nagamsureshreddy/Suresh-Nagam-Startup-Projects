@@ -1,0 +1,90 @@
+.footer {
+  background: linear-gradient(180deg, var(--color-green-dark) 0%, #072118 100%);
+  color: rgba(255, 255, 255, 0.82);
+  padding: 3rem 0 1.5rem;
+  margin-top: auto;
+  position: relative;
+}
+
+.footer-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-green), var(--color-gold), var(--color-green-light), var(--color-gold));
+}
+
+.footer-inner {
+  display: grid;
+  gap: 2rem;
+}
+
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.footer-brand .brand-logo {
+  margin-bottom: 0.15rem;
+}
+
+.footer-brand p {
+  font-size: 0.92rem;
+  max-width: 340px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.footer-links a {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.footer-links a:hover {
+  color: var(--color-gold-light);
+}
+
+.footer-copy {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 1.5rem;
+  text-align: center;
+}
+
+.footer-copy .cultural-divider {
+  color: var(--color-gold);
+  margin-bottom: 0.75rem;
+}
+
+.footer-copy .cultural-divider::before,
+.footer-copy .cultural-divider::after {
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.5));
+}
+
+.footer-copy .cultural-divider::after {
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.5), transparent);
+}
+
+.footer-copy p {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+@media (min-width: 768px) {
+  .footer-inner {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+  }
+
+  .footer-copy {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,51 @@
+.filters-card {
+  padding: 1.75rem;
+  margin-bottom: 2rem;
+}
+
+.filters-card::before {
+  background: linear-gradient(90deg, var(--color-maroon), var(--color-gold));
+}
+
+.filters-card h3 {
+  font-size: 1.15rem;
+  margin-bottom: 1rem;
+  font-family: var(--font-display);
+  color: var(--color-maroon);
+}
+
+.filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+}
+
+.filters-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.profiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 2rem;
+}
+
+.empty-state::before {
+  background: var(--color-gold);
+}
+
+.empty-state h3 {
+  margin-bottom: 0.5rem;
+  font-family: var(--font-display);
+}
+
+.empty-state p {
+  color: var(--color-gray);
+}

@@ -1,0 +1,98 @@
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.brand-logo-img {
+  display: block;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+/* Circular emblem crop from the full logo artwork */
+.brand-logo-img-mark {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-position: center 18%;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-gold-light);
+  box-shadow: var(--shadow-sm);
+  background: var(--color-ivory);
+}
+
+.brand-logo.navbar .brand-logo-img-mark {
+  width: 2.85rem;
+  height: 2.85rem;
+}
+
+.brand-logo.footer .brand-logo-img-mark {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+/* Full logo for auth / hero — emblem + wordmark in one image */
+.brand-logo-img-full {
+  width: auto;
+  height: 7.5rem;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.brand-logo.full {
+  flex-direction: column;
+  gap: 0;
+}
+
+.brand-logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brand-logo-name {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-maroon);
+}
+
+.brand-logo.footer .brand-logo-name {
+  font-size: 1.55rem;
+  color: var(--color-gold-light);
+}
+
+.brand-logo-script {
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  color: var(--color-gold);
+  letter-spacing: 0.08em;
+}
+
+.brand-logo.footer .brand-logo-script {
+  color: rgba(232, 212, 138, 0.85);
+}
+
+@media (max-width: 768px) {
+  .brand-logo.navbar .brand-logo-script {
+    display: none;
+  }
+
+  .brand-logo.navbar .brand-logo-img-mark {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .brand-logo.navbar .brand-logo-name {
+    font-size: 1.25rem;
+  }
+
+  .brand-logo-img-full {
+    height: 6rem;
+  }
+}
